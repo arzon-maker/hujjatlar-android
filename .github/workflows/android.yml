@@ -20,16 +20,22 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug bundleRelease
+        env:
+          VERSION_CODE: ${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: Hujjatlar-apk
           path: android/app/build/outputs/apk/debug/*.apk
       # Telefondan oson yuklab olish uchun APK'ni "Releases" bo'limiga ham qo'yadi
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Hujjatlar.apk
+      - run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Hujjatlar.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab Hujjatlar-imzosiz.aab
       - uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Hujjatlar 1.0.${{ github.run_number }}
-          files: Hujjatlar.apk
+          files: |
+            Hujjatlar.apk
+            Hujjatlar-imzosiz.aab
