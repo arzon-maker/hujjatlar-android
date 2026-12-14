@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hujjatlar — Word, Excel, PDF o'quvchi</title>
+<meta name="claude:search" content="Hujjatlar is a mobile document reader in Uzbek that opens Word (.docx), Excel (.xlsx, .xls, .csv) and PDF files offline in the browser. Pick or drop a file to read it, switch spreadsheet sheets, zoom PDF pages, search text and reopen recent files. Blue app bar, white paper pages, dark mode.">
+<meta name="description" content="Word (.docx), Excel (.xlsx, .xls, .csv) va PDF fayllarni internetsiz ochib o'qiydigan ilova.">
+<meta name="theme-color" content="#1f4e8c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#f4f6fa;--card:#fff;--text:#1b2330;--muted:#6a7486;--line:#dde3ec;
+  --brand:#1f4e8c;--word:#2b5cb8;--excel:#1d7a46;--pdf:#c8372d;--shadow:0 2px 10px rgba(20,40,80,.08);
+}
+[data-theme=dark]{
+  --bg:#12161d;--card:#1c222c;--text:#e6ebf2;--muted:#96a1b3;--line:#2c3542;--brand:#5b8fd8;--shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
+  -webkit-tap-highlight-color:transparent;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));
+  background:var(--brand);color:#fff;position:sticky;top:0;z-index:5;min-height:56px}
+.bar h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ib{background:transparent;border:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.ib:active{background:rgba(255,255,255,.18)}
+.ib svg{width:22px;height:22px;fill:currentColor}
+.hidden{display:none!important}
+main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+/* Home */
+.home{max-width:720px;margin:0 auto;padding:16px}
+.drop{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:28px 16px;text-align:center;box-shadow:var(--shadow)}
+.drop.over{border-color:var(--brand)}
+.drop p{color:var(--muted);margin:8px 0 18px}
+.big{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:14px 26px;font-size:16px;font-weight:600}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.type{background:var(--card);border-radius:14px;padding:14px 8px;text-align:center;box-shadow:var(--shadow);border:0}
+.type b{display:block;font-size:14px;margin-top:6px}
+.type small{color:var(--muted);font-size:11px}
+.badge{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;color:#fff;font-weight:800;font-size:13px;flex:none}
+.b-word{background:var(--word)}.b-excel{background:var(--excel)}.b-pdf{background:var(--pdf)}
+h2{font-size:15px;color:var(--muted);font-weight:600;margin:22px 4px 8px;display:flex;justify-content:space-between;align-items:center}
+h2 button{background:none;border:0;color:var(--brand);font-size:13px}
+.list{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.item{display:flex;align-items:center;gap:12px;padding:12px;border:0;border-bottom:1px solid var(--line);width:100%;background:none;text-align:left}
+.item:last-child{border-bottom:0}
+.item .meta{flex:1;min-width:0}
+.item .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.item .sub{color:var(--muted);font-size:12px;margin-top:2px}
+.del{background:none;border:0;color:var(--muted);font-size:20px;padding:4px 8px}
+.empty{color:var(--muted);text-align:center;padding:20px;font-size:14px}
+/* Viewer */
+.viewer{padding:12px}
+.paper{background:#fff;color:#111;max-width:860px;margin:0 auto;padding:28px 24px;border-radius:6px;box-shadow:0 2px 14px rgba(0,0,0,.12);
+  line-height:1.55;font-family:Calibri,Carlito,"Segoe UI",Roboto,sans-serif;word-wrap:break-word;overflow-x:auto}
+.paper img{max-width:100%;height:auto}
+.paper table{border-collapse:collapse;margin:10px 0}
+.paper td,.paper th{border:1px solid #bbb;padding:4px 8px;vertical-align:top}
+.paper td>p:first-child,.paper th>p:first-child{margin-top:0}.paper td>p:last-child,.paper th>p:last-child{margin-bottom:0}
+.paper h1{font-size:1.7em}.paper h2{font-size:1.35em;color:inherit;display:block;margin:1em 0 .5em}
+.sheets{display:flex;gap:4px;overflow-x:auto;padding:6px 8px;background:var(--card);border-top:1px solid var(--line);
+  position:sticky;bottom:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+.sheets button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 14px;white-space:nowrap;font-size:14px}
+.sheets button.on{background:var(--excel);color:#fff;border-color:var(--excel)}
+.gridwrap{overflow:auto;background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.1);max-height:calc(100vh - 150px)}
+table.grid{border-collapse:separate;border-spacing:0;font-size:13px;color:#111;font-family:Calibri,Carlito,Roboto,sans-serif}
+.grid td,.grid th{border-right:1px solid #e1e4e8;border-bottom:1px solid #e1e4e8;padding:4px 8px;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis;min-width:56px;height:24px}
+.grid th{background:#f1f3f5;color:#555;font-weight:500;position:sticky;top:0;z-index:2;text-align:center}
+.grid td.rh{background:#f1f3f5;color:#555;position:sticky;left:0;z-index:1;text-align:center;min-width:40px}
+.grid th.corner{left:0;z-index:3}
+.grid td.num{text-align:right}
+.note{color:var(--muted);font-size:13px;text-align:center;margin:10px}
+.pages{display:flex;flex-direction:column;align-items:center;gap:12px}
+.page{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.15);position:relative}
+.page canvas{display:block;width:100%;height:100%}
+.pdfbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));background:rgba(20,25,35,.88);color:#fff;
+  border-radius:24px;display:flex;align-items:center;gap:2px;padding:4px 8px;z-index:6;font-size:14px}
+.pdfbar .ib{width:38px;height:38px}
+.pdfbar span{min-width:70px;text-align:center}
+.loading{display:flex;flex-direction:column;align-items:center;gap:14px;padding:60px 20px;color:var(--muted)}
+.spin{width:36px;height:36px;border:4px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:s 0.8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.err{background:var(--card);border-radius:14px;padding:20px;margin:20px auto;max-width:520px;text-align:center;box-shadow:var(--shadow)}
+.err b{color:var(--pdf)}
+.find{display:flex;gap:6px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);align-items:center}
+.find input{flex:1;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.find .ib{color:var(--text)}
+.find span{font-size:13px;color:var(--muted);min-width:46px;text-align:center}
+dialog{border:0;border-radius:14px;padding:18px;background:var(--card);color:var(--text);width:min(340px,90vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog input{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);margin:10px 0}
+dialog .row{display:flex;gap:8px;justify-content:flex-end}
+dialog .row button{border:0;border-radius:8px;padding:9px 16px;background:var(--bg)}dialog .row .ok{background:var(--brand);color:#fff}
+mark.hit{background:#ffe066;color:#000}
+mark.hit.cur{background:#ff9f1c}
+@media print{.bar,.sheets,.pdfbar,.find{display:none!important}main{overflow:visible}.paper{box-shadow:none;max-width:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <button class="ib hidden" id="back" aria-label="Orqaga"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
+  <h1 id="title">Hujjatlar</h1>
+  <button class="ib hidden" id="searchBtn" aria-label="Qidirish"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></button>
+  <button class="ib hidden" id="shareBtn" aria-label="Ulashish"><svg viewBox="0 0 24 24"><path d="M18 16a3 3 0 0 0-2 .8L8.9 12.7a3 3 0 0 0 0-1.4L16 7.2A3 3 0 1 0 15 5c0 .2 0 .5.1.7L8 9.8a3 3 0 1 0 0 4.4l7.1 4.1-.1.7a3 3 0 1 0 3-3z"/></svg></button>
+  <button class="ib hidden" id="printBtn" aria-label="Chop etish"><svg viewBox="0 0 24 24"><path d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM18 3H6v4h12z"/></svg></button>
+  <button class="ib" id="themeBtn" aria-label="Tun rejimi"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
+</header>
+<div class="find hidden" id="find">
+  <input id="q" type="search" placeholder="Matndan qidirish..." enterkeyhint="search">
+  <span id="qc"></span>
+  <button class="ib" id="qPrev" aria-label="Oldingi"><svg viewBox="0 0 24 24"><path d="M7.4 15.4 12 10.8l4.6 4.6L18 14l-6-6-6 6z"/></svg></button>
+  <button class="ib" id="qNext" aria-label="Keyingi"><svg viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
+</div>
+<main id="main">
+  <section class="home" id="home">
+    <div class="drop" id="drop">
+      <svg viewBox="0 0 24 24" width="52" height="52" fill="var(--brand)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm4 18H6V4h7v5h5zM8 13h8v2H8zm0 4h8v2H8zm0-8h3v2H8z"/></svg>
+      <div style="font-size:18px;font-weight:600;margin-top:6px">Hujjatni oching</div>
+      <p>Word, Excel va PDF fayllar telefoningizda, internetsiz ochiladi</p>
+      <button class="big" id="openBtn">Fayl tanlash</button>
+    </div>
+    <div class="types">
+      <button class="type" data-accept=".docx,.docm,.dotx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><span class="badge b-word">W</span><b>Word</b><small>.docx</small></button>
+      <button class="type" data-accept=".xlsx,.xlsm,.xls,.csv,.ods,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/comma-separated-values,application/vnd.oasis.opendocument.spreadsheet"><span class="badge b-excel">X</span><b>Excel</b><small>.xlsx .xls .csv</small></button>
+      <button class="type" data-accept=".pdf,application/pdf"><span class="badge b-pdf">PDF</span><b>PDF</b><small>.pdf</small></button>
+    </div>
+    <h2>So'nggi fayllar <button id="clearRecent" class="hidden">Tozalash</button></h2>
+    <div class="list" id="recent"></div>
+  </section>
+  <section class="viewer hidden" id="viewer"></section>
+</main>
+<nav class="sheets hidden" id="sheets"></nav>
+<dialog id="dlg"><form method="dialog"><div id="dlgMsg"></div><input id="dlgIn" autocomplete="off"><div class="row"><button value="0" type="button" id="dlgNo">Bekor</button><button class="ok" value="1">OK</button></div></form></dialog>
+<input type="file" id="file" class="hidden" accept=".docx,.docm,.dotx,.xlsx,.xlsm,.xls,.csv,.ods,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const els = {home:$('home'),viewer:$('viewer'),title:$('title'),back:$('back'),file:$('file'),sheets:$('sheets'),
+  recent:$('recent'),main:$('main'),find:$('find'),q:$('q'),qc:$('qc')};
+let current = null;        // {name,type,blob}
+let pdfState = null;
+let cleanup = [];
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+
+/* ---------- Theme ---------- */
+const savedTheme = localStorage.getItem('theme') ||
+  (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+document.documentElement.dataset.theme = savedTheme;
+$('themeBtn').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; localStorage.setItem('theme', t);
+};
+
+/* ---------- Helpers ---------- */
+function kindOf(name){
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (['docx','docm','dotx'].includes(ext)) return 'word';
+  if (['xlsx','xlsm','xls','csv','ods','xlsb'].includes(ext)) return 'excel';
+  if (ext === 'pdf') return 'pdf';
+  if (ext === 'doc') return 'doc';
+  return null;
+}
+async function sniff(blob){
+  const b = new Uint8Array(await blob.slice(0,8).arrayBuffer());
+  if (b[0]===0x25&&b[1]===0x50&&b[2]===0x44&&b[3]===0x46) return 'pdf';
+  if (b[0]===0xD0&&b[1]===0xCF) return 'ole';     // old .doc / .xls
+  if (b[0]===0x50&&b[1]===0x4B) return 'zip';     // docx / xlsx
+  return null;
+}
+const fmtSize = n => n<1024? n+' B' : n<1048576? (n/1024).toFixed(0)+' KB' : (n/1048576).toFixed(1)+' MB';
+const OY=['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'];
+const fmtDate = t => { const d=new Date(t), p=n=>String(n).padStart(2,'0'); return `${d.getDate()}-${OY[d.getMonth()]}, ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const badge = k => k==='word'?'<span class="badge b-word">W</span>':k==='excel'?'<span class="badge b-excel">X</span>':'<span class="badge b-pdf">PDF</span>';
+const loadedScripts = {};
+function loadScript(src){
+  return loadedScripts[src] ||= new Promise((ok,fail)=>{
+    const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>fail(new Error('Kutubxona yuklanmadi: '+src));
+    document.head.appendChild(s);
+  });
+}
+function showLoading(msg){ els.viewer.innerHTML = `<div class="loading"><div class="spin"></div><div>${esc(msg)}</div></div>`; }
+function showError(msg){ els.viewer.innerHTML = `<div class="err"><b>Faylni ochib bo'lmadi</b><p>${msg}</p><button class="big" onclick="goHome()">Orqaga</button></div>`; }
+
+// In-page prompt (window.prompt is blocked in some web views)
+function ask(msg, type='text'){
+  const d=$('dlg'), i=$('dlgIn'); $('dlgMsg').textContent=msg; i.type=type; i.value='';
+  return new Promise(ok=>{
+    $('dlgNo').onclick=()=>{ d.close(); ok(null); };
+    d.querySelector('form').onsubmit=e=>{ e.preventDefault(); d.close(); ok(i.value); };
+    d.oncancel=()=>ok(null);
+    d.showModal(); i.focus();
+  });
+}
+
+/* ---------- Recent files (IndexedDB) ---------- */
+const DB = (()=>{
+  let p;
+  const open = () => p ||= new Promise((ok,fail)=>{
+    const r = indexedDB.open('hujjatlar',1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files',{keyPath:'id'});
+    r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+  });
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((ok,fail)=>{
+    const t = db.transaction('files',mode); const st=t.objectStore('files'); const res = fn(st);
+    t.oncomplete=()=>ok(res && res.result); t.onerror=()=>fail(t.error); }); };
+  return {
+    all: () => tx('readonly', s=>s.getAll()),
+    put: v => tx('readwrite', s=>s.put(v)),
+    del: id => tx('readwrite', s=>s.delete(id)),
+    clear: () => tx('readwrite', s=>s.clear()),
+  };
+})();
+const MAX_RECENT = 15, MAX_STORE = 40*1048576;
+async function remember(name, blob){
+  try{
+    const id = name+'|'+blob.size;
+    await DB.put({id,name,size:blob.size,time:Date.now(),blob: blob.size<=MAX_STORE ? blob : null});
+    const all = (await DB.all()).sort((a,b)=>b.time-a.time);
+    for (const x of all.slice(MAX_RECENT)) await DB.del(x.id);
+  }catch(e){ console.warn(e); }
+}
+async function renderRecent(){
+  let all = [];
+  try{ all = (await DB.all()).sort((a,b)=>b.time-a.time); }catch(e){}
+  $('clearRecent').classList.toggle('hidden', !all.length);
+  if (!all.length){ els.recent.innerHTML = '<div class="empty">Hali hech qanday fayl ochilmagan</div>'; return; }
+  els.recent.innerHTML = '';
+  for (const f of all){
+    const k = kindOf(f.name);
+    const row = document.createElement('div'); row.className='item';
+    row.innerHTML = `${badge(k)}<div class="meta"><div class="name">${esc(f.name)}</div><div class="sub">${fmtSize(f.size)} · ${fmtDate(f.time)}${f.blob?'':' · qayta tanlang'}</div></div><button class="del" aria-label="O'chirish">×</button>`;
+    row.querySelector('.meta').onclick = () => f.blob ? openFile(f.blob, f.name) : els.file.click();
+    row.querySelector('.badge').onclick = row.querySelector('.meta').onclick;
+    row.querySelector('.del').onclick = async e => { e.stopPropagation(); await DB.del(f.id); renderRecent(); };
+    els.recent.appendChild(row);
+  }
+}
+$('clearRecent').onclick = async () => { await DB.clear(); renderRecent(); };
+
+/* ---------- Navigation ---------- */
+function setViewerUI(on){
+  els.home.classList.toggle('hidden', on);
+  els.viewer.classList.toggle('hidden', !on);
+  els.back.classList.toggle('hidden', !on);
+  for (const id of ['searchBtn','shareBtn','printBtn']) $(id).classList.toggle('hidden', !on || (NATIVE && id==='printBtn'));
+  if (!on){ els.sheets.classList.add('hidden'); els.find.classList.add('hidden'); els.title.textContent='Hujjatlar'; }
+}
+function teardown(){
+  cleanup.forEach(f=>{try{f()}catch(e){}}); cleanup=[];
+  if (pdfState){ try{pdfState.doc.destroy()}catch(e){} pdfState=null; }
+  document.querySelector('.pdfbar')?.remove();
+  els.viewer.innerHTML=''; els.sheets.innerHTML=''; els.sheets.classList.add('hidden');
+  els.q.value=''; els.qc.textContent='';
+}
+function goHome(){
+  if (history.state && history.state.view) { history.back(); return; }
+  teardown(); current=null; setViewerUI(false); renderRecent();
+}
+window.goHome = goHome;
+addEventListener('popstate', () => { if (current){ teardown(); current=null; setViewerUI(false); renderRecent(); } });
+els.back.onclick = goHome;
+
+/* ---------- Open ---------- */
+$('openBtn').onclick = () => { els.file.accept = els.file.dataset.all || els.file.accept; els.file.click(); };
+els.file.dataset.all = els.file.accept;
+document.querySelectorAll('.type').forEach(b => b.onclick = () => { els.file.accept = b.dataset.accept; els.file.click(); });
+els.file.onchange = () => { const f = els.file.files[0]; els.file.value=''; els.file.accept = els.file.dataset.all; if (f) openFile(f, f.name); };
+
+const drop = $('drop');
+addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) drop.classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f=e.dataTransfer.files[0]; if (f) openFile(f, f.name); });
+
+// Opened via "Open with" on desktop PWA
+if ('launchQueue' in window) launchQueue.setConsumer(async p => { if (p.files?.length){ const f = await p.files[0].getFile(); openFile(f, f.name); } });
+
+async function openFile(blob, name){
+  teardown();
+  let kind = kindOf(name);
+  const sig = await sniff(blob);
+  if (!kind && sig==='pdf') kind='pdf';
+  if (sig==='pdf') kind='pdf';
+  current = {name, kind, blob};
+  els.title.textContent = name;
+  setViewerUI(true);
+  if (!history.state || !history.state.view) history.pushState({view:1}, '');
+  els.main.scrollTop = 0;
+  try{
+    if (kind==='doc' || (kind==='word' && sig==='ole'))
+      return showError("Bu eski <b>.doc</b> formatidagi fayl. Ilova hozircha faqat <b>.docx</b> ni o'qiydi. Faylni Word yoki Google Docs'da .docx qilib saqlab, qayta oching.");
+    if (kind==='word') await showWord(blob);
+    else if (kind==='excel') await showExcel(blob, name);
+    else if (kind==='pdf') await showPdf(blob);
+    else return showError("Bu fayl turi qo'llab-quvvatlanmaydi. Word (.docx), Excel (.xlsx, .xls, .csv) yoki PDF faylni tanlang.");
+    remember(name, blob);
+  }catch(e){
+    console.error(e);
+    const pw = /password/i.test(e && (e.name+e.message));
+    showError(pw ? "Fayl parol bilan himoyalangan." : "Fayl buzilgan yoki formati noto'g'ri bo'lishi mumkin.<br><small>"+esc(e.message||e)+"</small>");
+  }
+}
+
+/* ---------- Word ---------- */
+async function showWord(blob){
+  showLoading('Word hujjat ochilmoqda...');
+  await loadScript('lib/mammoth.browser.min.js');
+  const res = await mammoth.convertToHtml({arrayBuffer: await blob.arrayBuffer()}, {
+    styleMap: ["p[style-name='Title'] => h1.title:fresh", "p[style-name='Subtitle'] => h2.subtitle:fresh"]
+  });
+  const div = document.createElement('article'); div.className='paper';
+  div.innerHTML = sanitize(res.value) || '<p style="color:#888">Hujjat bo\'sh.</p>';
+  div.querySelectorAll('a[href]').forEach(a=>{ if(!a.getAttribute('href').startsWith('#')){a.target='_blank';a.rel='noopener';} });
+  els.viewer.innerHTML=''; els.viewer.appendChild(div);
+}
+// Remove anything executable from converted HTML
+function sanitize(html){
+  const t = document.createElement('template'); t.innerHTML = html;
+  t.content.querySelectorAll('script,iframe,object,embed,style,link,meta,form').forEach(n=>n.remove());
+  t.content.querySelectorAll('*').forEach(n=>{
+    for (const a of [...n.attributes]){
+      const v=a.value.trim().toLowerCase();
+      if (a.name.startsWith('on') || ((a.name==='href'||a.name==='src') && (v.startsWith('javascript:')||(v.startsWith('data:')&&!v.startsWith('data:image/')))))
+        n.removeAttribute(a.name);
+    }
+  });
+  const d=document.createElement('div'); d.appendChild(t.content); return d.innerHTML;
+}
+
+/* ---------- Excel ---------- */
+const MAX_ROWS = 3000, MAX_COLS = 200;
+async function showExcel(blob, name){
+  showLoading('Jadval ochilmoqda...');
+  await loadScript('lib/xlsx.full.min.js');
+  const buf = await blob.arrayBuffer();
+  const wb = name.toLowerCase().endsWith('.csv')
+    ? XLSX.read(new TextDecoder().decode(buf), {type:'string', cellDates:true})
+    : XLSX.read(buf, {type:'array', cellDates:true, cellStyles:false});
+  const names = wb.SheetNames.filter(n => !(wb.Workbook?.Sheets?.find(s=>s.name===n)?.Hidden));
+  if (!names.length) throw new Error('Varaqlar topilmadi');
+  els.sheets.innerHTML = '';
+  names.forEach((n,i)=>{
+    const b=document.createElement('button'); b.textContent=n;
+    b.onclick=()=>{ [...els.sheets.children].forEach(x=>x.classList.remove('on')); b.classList.add('on'); renderSheet(wb.Sheets[n]); b.scrollIntoView({inline:'nearest',block:'nearest'}); };
+    els.sheets.appendChild(b); if(!i) b.click();
+  });
+  els.sheets.classList.toggle('hidden', names.length<2);
+}
+function colName(c){ let s=''; c++; while(c>0){ const m=(c-1)%26; s=String.fromCharCode(65+m)+s; c=Math.floor((c-1)/26);} return s; }
+function renderSheet(ws){
+  els.main.scrollTop=0; els.q.value=''; els.qc.textContent='';
+  if (!ws || !ws['!ref']){ els.viewer.innerHTML='<div class="note">Bu varaq bo\'sh.</div>'; return; }
+  const r = XLSX.utils.decode_range(ws['!ref']);
+  const rows = Math.min(r.e.r - r.s.r + 1, MAX_ROWS), cols = Math.min(r.e.c - r.s.c + 1, MAX_COLS);
+  // merged cells
+  const skip = new Set(), span = {};
+  for (const m of ws['!merges']||[]){
+    span[m.s.r+','+m.s.c] = [m.e.r-m.s.r+1, m.e.c-m.s.c+1];
+    for (let R=m.s.r;R<=m.e.r;R++) for (let C=m.s.c;C<=m.e.c;C++) if (R!==m.s.r||C!==m.s.c) skip.add(R+','+C);
+  }
+  const out = ['<table class="grid"><thead><tr><th class="corner"></th>'];
+  for (let c=0;c<cols;c++) out.push('<th>'+colName(r.s.c+c)+'</th>');
+  out.push('</tr></thead><tbody>');
+  for (let i=0;i<rows;i++){
+    const R=r.s.r+i; out.push('<tr><td class="rh">'+(R+1)+'</td>');
+    for (let j=0;j<cols;j++){
+      const C=r.s.c+j, key=R+','+C;
+      if (skip.has(key)) continue;
+      const cell = ws[XLSX.utils.encode_cell({r:R,c:C})];
+      let txt=''; let cls='';
+      if (cell){ txt = cell.w ?? (cell.v instanceof Date ? cell.v.toLocaleDateString() : (cell.v ?? '')); if (cell.t==='n') cls=' class="num"'; }
+      const sp = span[key]; const spa = sp ? ` rowspan="${sp[0]}" colspan="${sp[1]}"` : '';
+      out.push(`<td${cls}${spa} title="${esc(txt)}">${esc(txt)}</td>`);
+    }
+    out.push('</tr>');
+  }
+  out.push('</tbody></table>');
+  let note='';
+  if (r.e.r-r.s.r+1>MAX_ROWS || r.e.c-r.s.c+1>MAX_COLS) note = `<div class="note">Katta jadval: birinchi ${rows} qator va ${cols} ustun ko'rsatildi.</div>`;
+  els.viewer.innerHTML = '<div class="gridwrap">'+out.join('')+'</div>'+note;
+}
+
+/* ---------- PDF ---------- */
+let pdfjsLib = null;
+async function showPdf(blob){
+  showLoading('PDF ochilmoqda...');
+  if (!pdfjsLib){
+    pdfjsLib = await import('./lib/pdfjs/pdf.min.mjs');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('lib/pdfjs/pdf.worker.min.mjs', location.href).href;
+  }
+  const base = new URL('lib/pdfjs/', location.href).href;
+  const task = pdfjsLib.getDocument({data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: base+'cmaps/', cMapPacked:true, standardFontDataUrl: base+'standard_fonts/'});
+  task.onPassword = async (cb, reason) => {
+    const p = await ask(reason===2 ? "Parol noto'g'ri. Qayta kiriting:" : 'Bu PDF parol bilan himoyalangan. Parolni kiriting:', 'password');
+    if (p===null) { task.destroy(); showError('Parol kiritilmadi.'); } else cb(p);
+  };
+  const doc = await task.promise;
+  const wrap = document.createElement('div'); wrap.className='pages';
+  els.viewer.innerHTML=''; els.viewer.appendChild(wrap);
+  pdfState = {doc, zoom:1, pages:[], rendered:new Map(), text:null};
+  const first = await doc.getPage(1);
+  const v1 = first.getViewport({scale:1});
+  for (let i=1;i<=doc.numPages;i++){
+    const d=document.createElement('div'); d.className='page'; d.dataset.n=i;
+    wrap.appendChild(d); pdfState.pages.push({el:d, w:v1.width, h:v1.height});
+  }
+  // real sizes for each page (may differ)
+  for (let i=1;i<=doc.numPages;i++){ doc.getPage(i).then(p=>{ const v=p.getViewport({scale:1}); Object.assign(pdfState?.pages[i-1]||{}, {w:v.width,h:v.height}); layoutPdf(); }); }
+  const bar = document.createElement('div'); bar.className='pdfbar';
+  bar.innerHTML = `<button class="ib" data-z="-1" aria-label="Kichiklashtirish"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14z"/></svg></button>
+    <span id="pgInfo">1 / ${doc.numPages}</span>
+    <button class="ib" data-z="1" aria-label="Kattalashtirish"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button>
+    <button class="ib" data-go aria-label="Sahifaga o'tish"><svg viewBox="0 0 24 24"><path d="M3 5h18v2H3zm0 6h12v2H3zm0 6h18v2H3z"/></svg></button>`;
+  document.body.appendChild(bar);
+  bar.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>setZoom(pdfState.zoom*(b.dataset.z>0?1.25:0.8)));
+  bar.querySelector('[data-go]').onclick=async ()=>{
+    const n = parseInt(await ask(`Sahifa raqami (1–${doc.numPages}):`, 'number'),10);
+    if (n>=1&&n<=doc.numPages) pdfState.pages[n-1].el.scrollIntoView();
+  };
+  layoutPdf();
+  const io = new IntersectionObserver(ents=>{
+    for (const e of ents){ if (e.isIntersecting) renderPage(+e.target.dataset.n); }
+  }, {root:els.main, rootMargin:'800px 0px'});
+  pdfState.pages.forEach(p=>io.observe(p.el));
+  const onScroll = () => {
+    if (!pdfState) return;
+    const mid = els.main.scrollTop + els.main.clientHeight/2;
+    let n=1; for (const p of pdfState.pages){ if (p.el.offsetTop <= mid) n=+p.el.dataset.n; else break; }
+    const info=$('pgInfo'); if (info) info.textContent = n+' / '+doc.numPages;
+  };
+  els.main.addEventListener('scroll', onScroll, {passive:true});
+  const onResize = () => { layoutPdf(); rerenderVisible(); };
+  addEventListener('resize', onResize);
+  // pinch zoom (two fingers)
+  let pinch=null;
+  const ts = e => { if (e.touches.length===2) pinch={d:dist(e.touches), z:pdfState.zoom}; };
+  const tm = e => { if (pinch && e.touches.length===2){ e.preventDefault(); const s=dist(e.touches)/pinch.d; wrap.style.transform=`scale(${Math.min(5/pinch.z,Math.max(0.5/pinch.z,s))})`; wrap.style.transformOrigin='center top'; pinch.s=s; } };
+  const te = e => { if (pinch && e.touches.length<2){ wrap.style.transform=''; const s=pinch.s||1; const z=pinch.z; pinch=null; setZoom(z*s); } };
+  els.main.addEventListener('touchstart', ts, {passive:true});
+  els.main.addEventListener('touchmove', tm, {passive:false});
+  els.main.addEventListener('touchend', te);
+  cleanup.push(()=>{ io.disconnect(); els.main.removeEventListener('scroll',onScroll); removeEventListener('resize',onResize);
+    els.main.removeEventListener('touchstart',ts); els.main.removeEventListener('touchmove',tm); els.main.removeEventListener('touchend',te); });
+}
+const dist = t => Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
+function baseWidth(){ return Math.min(els.main.clientWidth - 24, 900); }
+function layoutPdf(){
+  if (!pdfState) return;
+  const bw = baseWidth();
+  for (const p of pdfState.pages){
+    const w = bw*pdfState.zoom; p.el.style.width=w+'px'; p.el.style.height=(w*p.h/p.w)+'px';
+  }
+}
+function setZoom(z){
+  if (!pdfState) return;
+  z = Math.max(0.5, Math.min(5, z));
+  const m=els.main, ratio = (m.scrollTop + m.clientHeight/2) / m.scrollHeight;
+  pdfState.zoom = z; layoutPdf();
+  m.scrollTop = ratio*m.scrollHeight - m.clientHeight/2;
+  rerenderVisible();
+}
+function rerenderVisible(){
+  if (!pdfState) return;
+  const top=els.main.scrollTop-800, bot=els.main.scrollTop+els.main.clientHeight+800;
+  pdfState.rendered.clear();
+  for (const p of pdfState.pages){
+    const y=p.el.offsetTop; if (y+p.el.offsetHeight>top && y<bot) renderPage(+p.el.dataset.n);
+    else p.el.innerHTML='';
+  }
+}
+async function renderPage(n){
+  const st = pdfState; if (!st) return;
+  const p = st.pages[n-1]; const w = p.el.clientWidth;
+  const key = Math.round(w);
+  if (st.rendered.get(n)===key) return;
+  st.rendered.set(n,key);
+  const page = await st.doc.getPage(n);
+  const dpr = Math.min(window.devicePixelRatio||1, 3);
+  let scale = w/page.getViewport({scale:1}).width;
+  // limit canvas memory on phones
+  const maxPx = 16e6; const vp0 = page.getViewport({scale:scale*dpr});
+  const k = Math.min(1, Math.sqrt(maxPx/(vp0.width*vp0.height)));
+  const vp = page.getViewport({scale:scale*dpr*k});
+  const c = document.createElement('canvas'); c.width=vp.width; c.height=vp.height;
+  try{
+    await page.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
+    if (pdfState===st && st.rendered.get(n)===key){ p.el.innerHTML=''; p.el.appendChild(c); }
+  }catch(e){ st.rendered.delete(n); }
+}
+
+/* ---------- Search ---------- */
+let hits=[], hitIdx=-1;
+$('searchBtn').onclick = () => { els.find.classList.toggle('hidden'); if(!els.find.classList.contains('hidden')) els.q.focus(); else clearMarks(); };
+els.q.addEventListener('keydown', e => { if (e.key==='Enter'){ e.preventDefault(); doSearch(); } });
+$('qNext').onclick = () => hits.length ? step(1) : doSearch();
+$('qPrev').onclick = () => step(-1);
+function clearMarks(){
+  els.viewer.querySelectorAll('mark.hit').forEach(m=>{ m.replaceWith(document.createTextNode(m.textContent)); });
+  els.viewer.normalize(); hits=[]; hitIdx=-1; els.qc.textContent='';
+}
+async function doSearch(){
+  const q = els.q.value.trim().toLowerCase(); clearMarks(); if (!q) return;
+  if (current.kind==='pdf'){ return searchPdf(q); }
+  const walker = document.createTreeWalker(els.viewer, NodeFilter.SHOW_TEXT);
+  const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes){
+    let t=node.nodeValue, low=t.toLowerCase(), i=low.indexOf(q); if (i<0) continue;
+    const frag=document.createDocumentFragment(); let last=0;
+    while(i>=0){ frag.append(t.slice(last,i)); const m=document.createElement('mark'); m.className='hit'; m.textContent=t.slice(i,i+q.length); frag.append(m); hits.push(m); last=i+q.length; i=low.indexOf(q,last); }
+    frag.append(t.slice(last)); node.replaceWith(frag);
+  }
+  if (!hits.length){ els.qc.textContent='0'; return; }
+  hitIdx=-1; step(1);
+}
+function step(d){
+  if (!hits.length) return;
+  if (current.kind==='pdf'){ hitIdx=(hitIdx+d+hits.length)%hits.length; els.qc.textContent=(hitIdx+1)+'/'+hits.length+' s.'; pdfState.pages[hits[hitIdx]-1].el.scrollIntoView({block:'start'}); return; }
+  hits[hitIdx]?.classList.remove('cur');
+  hitIdx=(hitIdx+d+hits.length)%hits.length; const m=hits[hitIdx]; m.classList.add('cur');
+  m.scrollIntoView({block:'center',inline:'center'}); els.qc.textContent=(hitIdx+1)+'/'+hits.length;
+}
+async function searchPdf(q){
+  const st=pdfState; els.qc.textContent='...';
+  if (!st.text){ st.text=[]; for (let i=1;i<=st.doc.numPages;i++){ const tc=await (await st.doc.getPage(i)).getTextContent(); st.text.push(tc.items.map(x=>x.str).join(' ').toLowerCase()); } }
+  hits = st.text.map((t,i)=>t.includes(q)?i+1:0).filter(Boolean);
+  if (!hits.length){ els.qc.textContent='0'; return; }
+  hitIdx=-1; step(1);
+}
+
+/* ---------- Share / print ---------- */
+$('shareBtn').onclick = async () => {
+  if (!current) return;
+  if (NATIVE) return nativeShare();
+  const f = new File([current.blob], current.name, {type: current.blob.type || 'application/octet-stream'});
+  try{
+    if (navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f], title:current.name});
+    else { const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=current.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+  }catch(e){}
+};
+$('printBtn').onclick = () => {
+  if (current?.kind==='pdf'){ const u=URL.createObjectURL(current.blob); open(u,'_blank'); setTimeout(()=>URL.revokeObjectURL(u),60000); }
+  else print();
+};
+
+/* ---------- Android app (Capacitor) ---------- */
+// Only runs inside the Android app; in a normal browser NATIVE is false.
+let Native = null;
+async function initNative(){
+  await loadScript('capacitor.js');
+  const reg = (window.capacitorExports && capacitorExports.registerPlugin) || Capacitor.registerPlugin;
+  Native = {FileIntent: reg('FileIntent'), Filesystem: reg('Filesystem'), Share: reg('Share'), App: reg('App')};
+  // A file opened from another app ("Bilan ochish" / "Ulashish")
+  Native.FileIntent.addListener('fileOpened', async f => {
+    if (f.error){ current={name:f.name}; setViewerUI(true); els.title.textContent=f.name; return showError("Faylni o'qib bo'lmadi.<br><small>"+esc(f.error)+"</small>"); }
+    try{
+      const r = await fetch(Capacitor.convertFileSrc('file://' + f.path));
+      const blob = await r.blob();
+      openFile(blob, f.name);
+    }catch(e){ console.error(e); }
+  });
+  // Android "Back" button
+  Native.App.addListener('backButton', () => {
+    const d=$('dlg'); if (d.open) { d.close(); return; }
+    if (!els.find.classList.contains('hidden')) { els.find.classList.add('hidden'); clearMarks(); return; }
+    if (current) goHome(); else Native.App.exitApp();
+  });
+}
+function blobToBase64(blob){
+  return new Promise((ok,fail)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=()=>fail(r.error); r.readAsDataURL(blob); });
+}
+async function nativeShare(){
+  try{
+    const w = await Native.Filesystem.writeFile({path:'share/'+current.name, data: await blobToBase64(current.blob), directory:'CACHE', recursive:true});
+    await Native.Share.share({title: current.name, files:[w.uri], dialogTitle:'Ulashish'});
+  }catch(e){ console.warn(e); }
+}
+
+/* ---------- Start ---------- */
+renderRecent();
+if (NATIVE) initNative().catch(e=>console.error(e));
+else if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

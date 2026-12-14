@@ -1,0 +1,26 @@
+# GitHub'ga yuklansa, har safar APK avtomatik yig'iladi.
+# Natija: Actions -> oxirgi ishga tushirish -> Artifacts -> "Hujjatlar-apk".
+name: Android APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hujjatlar-apk
+          path: android/app/build/outputs/apk/debug/*.apk
