@@ -124,9 +124,9 @@ mark.hit.cur{background:#ff9f1c}
       <button class="big" id="openBtn">Fayl tanlash</button>
     </div>
     <div class="types">
-      <button class="type" data-accept=".docx,.docm,.dotx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><span class="badge b-word">W</span><b>Word</b><small>.docx</small></button>
-      <button class="type" data-accept=".xlsx,.xlsm,.xls,.csv,.ods,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/comma-separated-values,application/vnd.oasis.opendocument.spreadsheet"><span class="badge b-excel">X</span><b>Excel</b><small>.xlsx .xls .csv</small></button>
-      <button class="type" data-accept=".pdf,application/pdf"><span class="badge b-pdf">PDF</span><b>PDF</b><small>.pdf</small></button>
+      <button class="type"><span class="badge b-word">W</span><b>Word</b><small>.docx</small></button>
+      <button class="type"><span class="badge b-excel">X</span><b>Excel</b><small>.xlsx .xls .csv</small></button>
+      <button class="type"><span class="badge b-pdf">PDF</span><b>PDF</b><small>.pdf</small></button>
     </div>
     <h2>So'nggi fayllar <button id="clearRecent" class="hidden">Tozalash</button></h2>
     <div class="list" id="recent"></div>
@@ -135,7 +135,7 @@ mark.hit.cur{background:#ff9f1c}
 </main>
 <nav class="sheets hidden" id="sheets"></nav>
 <dialog id="dlg"><form method="dialog"><div id="dlgMsg"></div><input id="dlgIn" autocomplete="off"><div class="row"><button value="0" type="button" id="dlgNo">Bekor</button><button class="ok" value="1">OK</button></div></form></dialog>
-<input type="file" id="file" class="hidden" accept=".docx,.docm,.dotx,.xlsx,.xlsm,.xls,.csv,.ods,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
+<input type="file" id="file" class="hidden">
 
 <script>
 "use strict";
@@ -267,10 +267,11 @@ addEventListener('popstate', () => { if (current){ teardown(); current=null; set
 els.back.onclick = goHome;
 
 /* ---------- Open ---------- */
-$('openBtn').onclick = () => { els.file.accept = els.file.dataset.all || els.file.accept; els.file.click(); };
-els.file.dataset.all = els.file.accept;
-document.querySelectorAll('.type').forEach(b => b.onclick = () => { els.file.accept = b.dataset.accept; els.file.click(); });
-els.file.onchange = () => { const f = els.file.files[0]; els.file.value=''; els.file.accept = els.file.dataset.all; if (f) openFile(f, f.name); };
+// No "accept" filter: some Android pickers grey out every file when given extensions,
+// so any file can be picked and the type is checked after picking.
+$('openBtn').onclick = () => els.file.click();
+document.querySelectorAll('.type').forEach(b => b.onclick = () => els.file.click());
+els.file.onchange = () => { const f = els.file.files[0]; els.file.value=''; if (f) openFile(f, f.name); };
 
 const drop = $('drop');
 addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
@@ -286,6 +287,11 @@ async function openFile(blob, name){
   const sig = await sniff(blob);
   if (!kind && sig==='pdf') kind='pdf';
   if (sig==='pdf') kind='pdf';
+  if (!kind && sig==='zip'){ // name without extension: look inside the zip
+    const head = new TextDecoder('latin1').decode(await blob.slice(0, 200000).arrayBuffer());
+    if (head.includes('word/')) kind='word'; else if (head.includes('xl/')) kind='excel';
+  }
+  if (!kind && sig==='ole') kind='excel'; // old .xls (SheetJS reads it); old .doc gets an error from it
   current = {name, kind, blob};
   els.title.textContent = name;
   setViewerUI(true);
